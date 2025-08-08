@@ -1,0 +1,95 @@
+var 
+  AnaMenu: TCLForm;
+  Baslik: TClProLabel;
+  Basla: TCLProButton;
+  Cikis:TCLProButton;
+  Ayarlar:TCLProButton;
+  Game:TCLUnit;
+///Butonlar ve İşlev Fonksiyonları
+
+void GoToGame;
+{
+
+Game.UnitName='Game';
+Game.CallerForm=AnaMenu;
+Game.Run;
+}
+  
+  
+  
+  
+  
+  
+{
+  AnaMenu = TCLForm.Create(Self);
+  AnaMenu.SetFormBGImage('https://w0.peakpx.com/wallpaper/758/264/HD-wallpaper-spaceship-aircraft-spacecraft-star-wars.jpg');
+//Baslık label'ı
+  Baslik = AnaMenu.AddNewProLabel(AnaMenu, 'Baslik', 'Space Conqueror');
+  Baslik.Align = alTop;
+  Baslik.Height = 300;
+  Baslik.Width = 500;
+  Baslik.Margins.Left=40;
+
+  Baslik.clProSettings.FontColor = clAlphaColor.clHexToColor('#ff0000');
+  Baslik.clProSettings.FontSize = 40;
+  Baslik.clProSettings.TextSettings.Font.Style = [fsBold];
+  Baslik.SetclProSettings(Baslik.clProSettings);
+////////////////////////////////////////////////////////////
+//Basla ve Cıkıs but
+  Basla=AnaMenu.AddNewProButton(AnaMenu, 'Basla', 'Oyna');
+  Basla.Align=alCenter;
+  Basla.Height=100;
+  Basla.Width=300;
+  Basla.Margins.Bottom=50;
+   Basla.clProSettings.IsRound = True; 
+ Basla.clProSettings.RoundHeight = 70; 
+ Basla.clProSettings.RoundWidth = 70; 
+ Basla.clProSettings.BorderColor = clAlphaColor.clHexToColor('#808080'); 
+ Basla.clProSettings.BorderWidth = 2; 
+  Basla.clProSettings.FontColor=clAlphaColor.clHexToColor('#0c34ac');
+  Basla.clProSettings.FontSize=70;
+  Basla.clProSettings.TextSettings.Font.Style=[fsBold];
+  Basla.SetclProSettings(Basla.clProSettings);
+ 
+  Cikis=AnaMenu.AddNewProButton(AnaMenu,'Cikis','Cık');
+  Cikis.Align=alCenter;
+  Cikis.Height=100;
+  Cikis.Width=300;
+ Cikis.Margins.Top=200;
+   Cikis.clProSettings.IsRound = True; 
+ Cikis.clProSettings.RoundHeight = 70; 
+ Cikis.clProSettings.RoundWidth = 70; 
+ Cikis.clProSettings.BorderColor = clAlphaColor.clHexToColor('#808080'); 
+ Cikis.clProSettings.BorderWidth = 2; 
+  Cikis.clProSettings.FontColor=clAlphaColor.clHexToColor('#0c34ac');
+  Cikis.clProSettings.FontSize=70;
+  Cikis.clProSettings.TextSettings.Font.Style=[fsBold];
+  Cikis.SetclProSettings(Cikis.clProSettings);
+ 
+ Ayarlar=AnaMenu.AddNewProButton(AnaMenu,'Ayarlar','Ayarlar');
+  Ayarlar.Align=alBottom;
+  Ayarlar.Height=50;
+  Ayarlar.Width=10;
+ Ayarlar.Margins.Left=40;
+ Ayarlar.Margins.Bottom=5;
+ Ayarlar.Margins.Right=40;
+   Ayarlar.clProSettings.IsRound = True; 
+ Ayarlar.clProSettings.RoundHeight = 20; 
+ Ayarlar.clProSettings.RoundWidth = 20; 
+ Ayarlar.clProSettings.BorderColor = clAlphaColor.clHexToColor('#cb8306'); 
+ Ayarlar.clProSettings.BorderWidth = 1; 
+  
+  Ayarlar.clProSettings.FontColor=clAlphaColor.clHexToColor('#0cac99');
+  Ayarlar.clProSettings.FontSize=35;
+  Ayarlar.clProSettings.TextSettings.Font.Style=[fsBold];
+  Ayarlar.SetclProSettings(Ayarlar.clProSettings);
+ 
+ ////BUTONLARA EVENT EKLEME KISMI . BASLA , CIKIS VE AYARLAR KISMI İCİN
+ AnaMenu.AddNewEvent(Basla,tbeOnClick,'GoToGame');
+ AnaMenu.AddNewEvent(Cikis,tbeOnClick,'Kapat');
+ AnaMenu.AddNewEvent(Ayarlar,tbeOnClick,'Ayarlar');
+ ///Creating the Units
+ Game=TCLUnit.Create;
+ 
+  AnaMenu.Run;
+}

@@ -1,0 +1,338 @@
+var
+  GameForm:TCLForm;
+  Gemi:TCLProImage;
+  LBtn:TClProButton;
+  RBtn:TClProButton;
+  LazerAtis:TCLTimer;
+  YonTimer:TCLTimer;
+  Yon:String;
+  LazerAtisi:TclGameForm;
+  LazerTimer:TCLTimer;
+  SonLazer: TCLProImage; // ← Son atılan lazeri takip eder
+  PuanSayaci:Integer;//Skor tutmak için sayaç
+  //////////Düşman gemileri
+  DusmanTimer: TCLTimer;
+  DusmanGemisi: TCLProImage; // Şimdilik tek gemi
+   DusmanAtis: TCLTimer;
+////////
+PuanSayaciLabeli:TClProLabel;
+////////////////////////
+MediaPlayer1 : TclMediaPlayer;
+MusicPlayer : TclMediaPlayer;
+Patlama:TclMediaPlayer;
+/// Geminin yönüne göre sürekli hareket etmesini sağlayan fonksiyon
+
+/////Kazanma İmage
+Kazanma:TCLProImage;
+void YonKontrolEt;
+{
+  if(Yon == 'Left') {
+    if((Gemi.Position.X - 10) > -13) {
+      Gemi.Position.X = Gemi.Position.X - 10;
+    }
+  }
+  else if(Yon == 'Right') {
+    if((Gemi.Position.X + 10) < 300) {
+      Gemi.Position.X = Gemi.Position.X + 10;
+    }
+  }
+}
+
+/// Sol butona basıldığında yönü belirle
+void BasSol;
+{
+  Yon = 'Left';
+  YonTimer.Enabled = True;
+}
+
+/// Sağ butona basıldığında yönü belirle
+void BasSag;
+{
+  Yon = 'Right';
+  YonTimer.Enabled = True;
+}
+
+/// Parmağı çekince timer durdurulur
+void Birak;
+{
+  YonTimer.Enabled = False;
+}
+
+/// Lazerin yukarı doğru hareketini sağlayan fonksiyon
+void LazerYukariHareket;
+{
+  if ((SonLazer <> nil) && (DusmanGemisi <> nil)) {
+    if (GameForm.clIsIntersectsWith(SonLazer, DusmanGemisi)) {
+      // Çarpışma olduysa
+      Patlama.CurrentTime=0;
+      Patlama.Play;
+      DusmanGemisi.Visible = False;
+      GameForm.RemoveComponent(DusmanGemisi);
+      DusmanGemisi = nil;
+
+      SonLazer.Visible = False;
+      GameForm.RemoveComponent(SonLazer);
+      SonLazer = nil;
+     ///////Skor arttırılıyor
+      PuanSayaci=(PuanSayaci+1);
+      PuanSayaciLabeli.Text = 'Skor: ' + IntToStr(PuanSayaci);
+      //////////////Yeteri kadar düşman vurulduysa oyun kazanılır.
+      if(PuanSayaci==10){
+        Kazanma.Visible=True;
+      }
+      if (LazerAtis <> nil) {
+        LazerAtis.Enabled = False;
+        GameForm.RemoveComponent(LazerAtis);
+        LazerAtis = nil;
+      }
+
+      if (DusmanTimer <> nil) {
+        DusmanTimer.Enabled = False;
+        GameForm.RemoveComponent(DusmanTimer);
+        DusmanTimer = nil;
+      }
+    } else {
+      // Çarpışma yoksa normal hareket
+      if (SonLazer.Position.Y > -60) {
+        SonLazer.Position.Y = SonLazer.Position.Y - 10;
+      } else {
+        GameForm.RemoveComponent(SonLazer);
+        SonLazer = nil;
+
+        if (LazerAtis <> nil) {
+          LazerAtis.Enabled = False;
+          GameForm.RemoveComponent(LazerAtis);
+          LazerAtis = nil;
+        }
+      }
+    }
+  }
+}
+
+/// 3 saniyede bir lazer oluşturan fonksiyon
+void LazerAtisiYap;
+var
+  Lazer: TCLProImage;
+  LazerTimer: TCLTimer;
+{
+  
+ 
+  ////////Ses efektini tetikler
+ MediaPlayer1.CurrentTime = 0;
+
+      MediaPlayer1.Play;
+  // Lazer görselini oluştur
+  Lazer = GameForm.AddNewProImage(GameForm, 'Lazer');
+  GameForm.SetImage(Lazer, 'https://resmim.net/cdn/2025/07/17/XWrqBq.png');
+  Lazer.Width = 40;
+  Lazer.Height = 80;
+  Lazer.Align = alNone;
+  Lazer.Position.X = Gemi.Position.X + (Gemi.Width div 2) - (Lazer.Width div 2);
+  Lazer.Position.Y = Gemi.Position.Y - 40;
+
+  // Lazer hareket ettirici timer
+  LazerTimer = GameForm.AddNewTimer(GameForm, '', 100);
+  LazerTimer.Interval = 20;
+
+  // Her lazer için ayrı fonksiyon yazamayacağımız için timer’a özel fonksiyon tanımlayamayız.
+  // Ama şöyle yapabiliriz: Tüm lazerleri ortak bir listede tutmak yerine,
+  // her lazer hareketinde Y konumu kontrol edilir ve ekran dışına çıkarsa lazer yok edilir.
+
+  // Fonksiyonun adını benzersiz yapamıyoruz, o yüzden tüm lazerleri aynı fonksiyona gönderiyoruz.
+  // Bu durumda, her lazer için timer event’i aynı fonksiyonu kullanamaz.
+  // Dolayısıyla sadece en son lazeri takip edebiliriz.
+  // KISACA: TRObject diliyle bunu 1’e 1 yönetmenin en kolay yolu, **tek bir global lazer** kullanmaktır.
+
+  // Ancak sen dedin ki: "zaten çok fazla lazer olmayacak"
+  // Bu yüzden şu pratik çözümü uygulayacağız:
+
+  SonLazer = Lazer;  // En son atılan lazeri takip edelim
+  LazerAtis = LazerTimer;  // En son lazerin timer'ını saklayalım
+
+  GameForm.AddNewEvent(LazerAtis, tbeOnTimer, 'LazerYukariHareket');
+  LazerAtis.Enabled = True;
+  
+ 
+  
+}
+
+
+//!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+/// Düşmanı aşağı hareket ettiren fonksiyon
+void DusmaniHareketEttir;
+{
+  if(DusmanGemisi.Position.Y < 800) {
+    DusmanGemisi.Position.Y = DusmanGemisi.Position.Y + 5;
+  } else {
+    GameForm.RemoveComponent(DusmanGemisi); // ekran dışına çıktıysa yok et
+    DusmanGemisi = nil;
+      DusmanTimer.Enabled = False;
+    GameForm.RemoveComponent(DusmanTimer);
+    DusmanTimer = nil;
+  }
+}
+
+/// Rastgele X konumda düşman gemisi oluşturan fonksiyon
+void DusmanUret;
+var
+  Xkonum: Integer;
+{
+  // Eğer bir düşman varsa yeni üretme
+  if(DusmanGemisi <> nil) {
+    
+  }
+else{
+  // Rastgele konum belirle (form genişliğine göre)
+  Xkonum = Random()*300; // 0 ile 500 arasında X konumu
+
+  // Düşman gemisini oluştur
+  DusmanGemisi = GameForm.AddNewProImage(GameForm, 'DusmanGemisi');
+  GameForm.SetImage(DusmanGemisi, 'https://resmim.net/cdn/2025/07/18/XmvYKL.png'); // Buraya düşman görseli URL'sini koyabilirsin
+  DusmanGemisi.Width = 80;
+  DusmanGemisi.Height = 80;
+  DusmanGemisi.Align = alNone;
+  DusmanGemisi.Position.X = Xkonum;
+  DusmanGemisi.Position.Y = -80; // Yukarıdan giriş yapması için
+
+  // Düşmanı aşağı hareket ettiren timer'ı başlat
+  DusmanTimer = GameForm.AddNewTimer(GameForm, 'DusmanTimer', 100);
+  DusmanTimer.Interval = 30;
+  GameForm.AddNewEvent(DusmanTimer, tbeOnTimer, 'DusmaniHareketEttir');
+  DusmanTimer.Enabled = True;
+}
+}
+
+
+
+
+
+
+
+
+{
+
+  GameForm=TCLForm.Create(Self);
+  GameForm.SetFormBGImage('https://opengameart.org/sites/default/files/bg_space_seamless_1.png');
+  /////////////Ses efektini eklemek için
+   MediaPlayer1 = TclMediaPlayer.Create(GameForm);
+GameForm.AddAssetFromUrl('https://github.com/YusufArslanWare/assets/raw/refs/heads/main/blaster-2-81267.mp3'); 
+  MediaPlayer1.FileName = clPathCombine('blaster-2-81267.mp3',Clomosy.AppFilesPath);
+  ////Tema müzik
+  MusicPlayer = TclMediaPlayer.Create(GameForm);
+  GameForm.AddAssetFromUrl('https://github.com/YusufArslanWare/assets/raw/refs/heads/main/space-flight-278406.mp3');
+  MusicPlayer.FileName=clPathCombine('space-flight-278406.mp3',Clomosy.AppFilesPath);
+  MusicPlayer.CurrentTime=0;
+  MusicPlayer.Play;
+  //////////Patlama Sesi
+  Patlama=TclMediaPlayer.Create(GameForm);
+  GameForm.AddAssetFromUrl('https://github.com/YusufArslanWare/assets/raw/refs/heads/main/explosion-312361.mp3');
+ Patlama.FileName=clPathCombine('explosion-312361.mp3',Clomosy.AppFilesPath);
+ 
+  
+  /////////Kazanma image
+  Kazanma=GameForm.AddNewProImage(GameForm,'Kazanma');
+  GameForm.SetImage(Kazanma,'https://resmim.net/cdn/2025/07/21/XXAiRL.jpg');
+  Kazanma.Visible=False;
+  Kazanma.Width=5000;
+  Kazanma.Height=5000;
+ 
+  Kazanma.Align=alCenter;
+  /////Sayaç sıfırdan başlar
+  PuanSayaci=0;
+  PuanSayaciLabeli=GameForm.AddNewProLabel(GameForm, 'PuanSayaciLabeli', 'Skor: '+IntToStr(PuanSayaci));
+  PuanSayaciLabeli.Width=100;
+  PuanSayaciLabeli.Height=100;
+  PuanSayaciLabeli.Margins.Bottom=5;
+  PuanSayaciLabeli.Position.X=150;
+  PuanSayaciLabeli.Position.Y=20;
+  PuanSayaciLabeli.Align=alBottom;
+  PuanSayaciLabeli.Margins.Left=150;
+  PuanSayaciLabeli.clProSettings.FontColor = clAlphaColor.clHexToColor('#dd0e0e');
+  PuanSayaciLabeli.clProSettings.FontSize = 20;
+  PuanSayaciLabeli.clProSettings.TextSettings.Font.Style = [fsBold];
+ PuanSayaciLabeli.SetclProSettings(PuanSayaciLabeli.clProSettings);
+  // Gemi asetini ekle
+  Gemi=GameForm.AddNewProImage(GameForm,'Gemi');
+  GameForm.SetImage(Gemi,'https://opengameart.org/sites/default/files/cartoonship%20blue.png');
+
+  
+  Gemi.Width=100;
+  Gemi.Height=100;
+  Gemi.Align=alNone;
+  Gemi.Margins.Bottom=10;
+  Gemi.Position.X = 300;
+  Gemi.Position.Y = 500;
+
+  // Butonları ekle
+  LBtn=GameForm.AddNewProButton(GameForm, 'LBtn', '');
+  RBtn=GameForm.AddNewProButton(GameForm,'RBtn','');
+
+  RBtn.Position.X=200;
+  RBtn.Position.Y=20;
+  RBtn.Height=100;
+  RBtn.Width=100;
+  RBtn.Margins.Top=500;
+  RBtn.Margins.Left=200;
+
+  RBtn.clProSettings.IsRound = True; 
+  RBtn.clProSettings.RoundHeight = 10; 
+  RBtn.clProSettings.RoundWidth =10; 
+  RBtn.clProSettings.BorderColor = clAlphaColor.clHexToColor('#000000'); 
+  RBtn.clProSettings.BorderWidth = 1; 
+  RBtn.clProSettings.FontColor=clAlphaColor.clHexToColor('#0cac99');
+  RBtn.clProSettings.FontSize=100;
+  RBtn.clProSettings.TextSettings.Font.Style=[fsBold];
+  GameForm.SetImage(RBtn,'https://resmim.net/cdn/2025/07/17/XWnzd6.png');
+  RBtn.SetclProSettings(Rbtn.clProSettings);
+
+  LBtn.Position.X=100;
+  LBtn.Position.Y=20;
+  LBtn.Height=100;
+  LBtn.Width=100;
+  LBtn.Margins.Top=500;
+  LBtn.Margins.Right=200;
+
+  LBtn.clProSettings.IsRound = True; 
+  LBtn.clProSettings.RoundHeight = 10; 
+  LBtn.clProSettings.RoundWidth = 10; 
+  LBtn.clProSettings.BorderColor = clAlphaColor.clHexToColor('#000000'); 
+  LBtn.clProSettings.BorderWidth = 2; 
+  LBtn.clProSettings.FontColor=clAlphaColor.clHexToColor('#0cac99');
+  LBtn.clProSettings.FontSize=100;
+  LBtn.clProSettings.TextSettings.Font.Style=[fsBold];
+  GameForm.SetImage(LBtn,'https://resmim.net/cdn/2025/07/17/XW93WM.png');
+  LBtn.SetclProSettings(LBtn.clProSettings);
+
+  ///// Yön timer
+  YonTimer = GameForm.AddNewTimer(GameForm, 'YonTimer',1000);
+  YonTimer.Interval = 30;
+  YonTimer.Enabled = False;
+  GameForm.AddNewEvent(YonTimer, tbeOnTimer, 'YonKontrolEt');
+
+  ///// Lazer atış timer (3 saniyede bir lazer atacak)
+  LazerTimer = GameForm.AddNewTimer(GameForm, 'LazerTimer', 1000);
+  LazerTimer.Interval = 3000;
+  LazerTimer.Enabled = True;
+  GameForm.AddNewEvent(LazerTimer, tbeOnTimer, 'LazerAtisiYap');
+
+  ///// Buton eventleri
+  GameForm.AddNewEvent(LBtn, tbeOnMouseDown, 'BasSol');
+  GameForm.AddNewEvent(LBtn, tbeOnMouseUp, 'Birak');
+
+  GameForm.AddNewEvent(RBtn, tbeOnMouseDown, 'BasSag');
+  GameForm.AddNewEvent(RBtn, tbeOnMouseUp, 'Birak');
+  
+  ////Burda düşmanları üretmeye başlıyoruz
+    ///// Düşman üretim zamanlayıcısı
+  DusmanTimer = nil;
+  DusmanGemisi = nil;
+
+  DusmanAtis = GameForm.AddNewTimer(GameForm, 'DusmanAtis', 2000); // her 2 saniyede bir düşman gelir
+  DusmanAtis.Enabled = True;
+  GameForm.AddNewEvent(DusmanAtis, tbeOnTimer, 'DusmanUret');
+
+// Hareket ettiren timer
+
+  GameForm.Run;
+}
